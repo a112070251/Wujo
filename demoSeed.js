@@ -30,15 +30,16 @@ const POSTS = [
     ['小雅', '想拍一支 HipHop 舞蹈短片，找攝影師與舞伴，歡迎私訊。', ['拍片', 'HipHop']]
 ];
 
-function seedDemo(store, bcrypt, password, adminEmail = '') {
+function seedDemo(store, bcrypt, password, adminEmail = '', adminPassword = '') {
     if (store.db.prepare('SELECT COUNT(*) AS n FROM users').get().n > 0) return false;
 
     const hash = bcrypt.hashSync(password, 10);
     const ids = {};
     for (const u of [...DANCERS, ...PHOTOGRAPHERS]) ids[u.name] = store.createUser(u.name, u.email, hash);
     const bad = store.createUser('放鳥小王', 'demo.noshow@example.com', hash);
-    // 管理員帳號：用 ADMIN_EMAILS 的第一個信箱，重啟後仍能登入示範檢舉審核
-    if (adminEmail) ids['管理員'] = store.createUser('管理員', adminEmail, hash);
+    // 管理員帳號：用 ADMIN_EMAILS 的第一個信箱，重啟後仍能登入示範檢舉審核。
+    // 密碼必須另外設定（ADMIN_PASSWORD），不和示範帳號共用——示範密碼會告訴參觀者，不能讓他們登入管理員。
+    if (adminEmail && adminPassword) ids['管理員'] = store.createUser('管理員', adminEmail, bcrypt.hashSync(adminPassword, 10));
 
     for (const [author, content, tags] of POSTS) store.createPost(ids[author], content, tags);
 

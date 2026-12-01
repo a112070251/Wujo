@@ -1214,8 +1214,10 @@ if (process.env.SEED_DEMO === '1') {
     if (demoPassword.length < 6) {
         console.warn('SEED_DEMO=1 但 DEMO_PASSWORD 未設定或少於 6 個字元，略過示範資料');
     } else {
+        const adminPassword = String(process.env.ADMIN_PASSWORD || '');
+        if (adminPassword && adminPassword.length < 8) console.warn('ADMIN_PASSWORD 少於 8 個字元，不會建立管理員帳號');
         try {
-            if (require('./demoSeed').seedDemo(store, bcrypt, demoPassword, ADMIN_EMAILS[0] || '')) console.log('已建立示範資料');
+            if (require('./demoSeed').seedDemo(store, bcrypt, demoPassword, ADMIN_EMAILS[0] || '', adminPassword.length >= 8 ? adminPassword : '')) console.log('已建立示範資料');
         } catch (err) {
             console.error('建立示範資料失敗:', err);
         }
