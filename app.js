@@ -1208,19 +1208,17 @@ server.on('error', (err) => {
     }
     process.exit(1);
 });
-// 展覽用示範資料（需設定 SEED_DEMO=1 與 DEMO_PASSWORD；資料庫已有使用者時不會動）
-if (process.env.SEED_DEMO === '1') {
-    const demoPassword = String(process.env.DEMO_PASSWORD || '');
-    if (demoPassword.length < 6) {
-        console.warn('SEED_DEMO=1 但 DEMO_PASSWORD 未設定或少於 6 個字元，略過示範資料');
-    } else {
-        const adminPassword = String(process.env.ADMIN_PASSWORD || '');
-        if (adminPassword && adminPassword.length < 8) console.warn('ADMIN_PASSWORD 少於 8 個字元，不會建立管理員帳號');
-        try {
-            if (require('./demoSeed').seedDemo(store, bcrypt, demoPassword, ADMIN_EMAILS[0] || '', adminPassword.length >= 8 ? adminPassword : '')) console.log('已建立示範資料');
-        } catch (err) {
-            console.error('建立示範資料失敗:', err);
-        }
+// 展覽用示範資料：部署在 Render（正式環境）時預設自動建立，不需要設定任何環境變數。
+// 只有「資料庫還沒有任何使用者」時才會建立，所以不會動到真實資料。
+// 想關掉可設 SEED_DEMO=0；想換示範密碼可設 DEMO_PASSWORD；想建立示範管理員可再設 ADMIN_PASSWORD（至少 8 字元）。
+const isDeployed = !!process.env.RENDER || process.env.NODE_ENV === 'production';
+if (process.env.SEED_DEMO === '1' || (isDeployed && process.env.SEED_DEMO !== '0')) {
+    const demoPassword = String(process.env.DEMO_PASSWORD || 'demo1234');
+    const adminPassword = String(process.env.ADMIN_PASSWORD || '');
+    try {
+        if (require('./demoSeed').seedDemo(store, bcrypt, demoPassword, ADMIN_EMAILS[0] || '', adminPassword.length >= 8 ? adminPassword : '')) console.log('已建立示範資料');
+    } catch (err) {
+        console.error('建立示範資料失敗:', err);
     }
 }
 
