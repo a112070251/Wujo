@@ -46,7 +46,9 @@ app.use(bodyParser.urlencoded({ extended: true, limit: '250kb' })); // 頭像上
 if (!process.env.SESSION_SECRET && process.env.NODE_ENV === 'production') {
     throw new Error('請設定環境變數 SESSION_SECRET');
 }
+const SqliteStore = require('./sessionStore');
 const sessionMiddleware = session({
+    store: new SqliteStore(store.db),
     secret: process.env.SESSION_SECRET || 'dev-only-secret-change-me',
     resave: false,
     saveUninitialized: false,
@@ -1206,4 +1208,20 @@ server.on('error', (err) => {
     }
     process.exit(1);
 });
+// 展覽用示範資料（需設定 SEED_DEMO=1 與 DEMO_PASSWORD；資料庫已有使用者時不會動）
+if (process.env.SEED_DEMO === '1') {
+    const demoPassword = String(process.env.DEMO_PASSWORD || '');
+    if (demoPassword.length < 6) {
+        console.warn('SEED_DEMO=1 但 DEMO_PASSWORD 未設定或少於 6 個字元，略過示範資料');
+    } else {
+        const adminPassword = String(process.env.ADMIN_PASSWORD || '');
+        if (adminPassword && adminPassword.length < 8) console.warn('ADMIN_PASSWORD 少於 8 個字元，不會建立管理員帳號');
+        try {
+            if (require('./demoSeed').seedDemo(store, bcrypt, demoPassword, ADMIN_EMAILS[0] || '', adminPassword.length >= 8 ? adminPassword : '')) console.log('已建立示範資料');
+        } catch (err) {
+            console.error('建立示範資料失敗:', err);
+        }
+    }
+}
+
 server.listen(PORT, () => console.log(`DanceHub 伺服器已啟動：http://localhost:${PORT}`));
